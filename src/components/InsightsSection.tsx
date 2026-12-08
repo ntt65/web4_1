@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { QNA_INSIGHTS } from '../data/projectData';
+import { InsightInfographic } from './InsightInfographics';
 
 const ARCHITECTURE_STAGES = [
   {
@@ -109,64 +110,69 @@ export function InsightsSection() {
           </div>
 
           {/* Detail Panel */}
-          <div role="tabpanel" className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:p-8">
-            <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                <span className="font-mono font-semibold text-sky-400">{current.code}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono">{current.modulePath}</span>
-              </div>
-
-              <h3 className="mt-2 text-xl font-semibold text-slate-50">{current.title}</h3>
-
-              <ul className="mt-5 space-y-3 text-sm leading-relaxed text-slate-300">
-                {current.summaryPoints.map((point, index) => (
-                  <li key={index} className="flex items-start gap-3">
-                    <span className="mt-1 font-mono text-xs text-sky-400 shrink-0">
-                      0{index + 1}.
-                    </span>
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {current.caveat && (
-                <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-200">
-                  <span className="font-semibold text-amber-300">설계 한계 및 유의점: </span>
-                  {current.caveat}
+          <div role="tabpanel" className="space-y-6 p-6 lg:p-8">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                  <span className="font-mono font-semibold text-sky-400">{current.code}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono">{current.modulePath}</span>
                 </div>
-              )}
-            </div>
 
-            <div className="flex flex-col justify-between gap-4 border-t border-slate-800 pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-              {current.formula && (
-                <div>
-                  <div className="text-xs font-medium text-slate-400">핵심 수식 및 규칙</div>
-                  <div className="mt-2 overflow-x-auto rounded-lg border border-slate-800 bg-[#090E1A] px-4 py-3 font-mono text-xs text-sky-300">
-                    {current.formula}
+                <h3 className="mt-2 text-xl font-semibold text-slate-50">{current.title}</h3>
+
+                <ul className="mt-5 space-y-3 text-sm leading-relaxed text-slate-300">
+                  {current.summaryPoints.map((point, index) => (
+                    <li key={index} className="flex items-start gap-3">
+                      <span className="mt-1 font-mono text-xs text-sky-400 shrink-0">
+                        0{index + 1}.
+                      </span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {current.caveat && (
+                  <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-200">
+                    <span className="font-semibold text-amber-300">설계 한계 및 유의점: </span>
+                    {current.caveat}
                   </div>
-                  {current.formulaNote && (
-                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                      {current.formulaNote}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="border-t border-slate-800/80 pt-4">
-                <div className="text-xs font-medium text-emerald-400">실측 검증 결과</div>
-                <p className="mt-1.5 font-mono text-xs leading-relaxed text-slate-200 tabular-nums">
-                  {current.measuredFact}
-                </p>
+                )}
               </div>
 
-              <div className="border-t border-slate-800/80 pt-4">
-                <div className="text-xs font-medium text-slate-400">핵심 요약</div>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
-                  {current.keyTakeaway}
-                </p>
+              <div className="flex flex-col justify-between gap-4 border-t border-slate-800 pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+                {current.formula && (
+                  <div>
+                    <div className="text-xs font-medium text-slate-400">핵심 수식 및 규칙</div>
+                    <div className="mt-2 overflow-x-auto rounded-lg border border-slate-800 bg-[#090E1A] px-4 py-3 font-mono text-xs text-sky-300">
+                      {current.formula}
+                    </div>
+                    {current.formulaNote && (
+                      <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                        {current.formulaNote}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="border-t border-slate-800/80 pt-4">
+                  <div className="text-xs font-medium text-emerald-400">실측 검증 결과</div>
+                  <p className="mt-1.5 font-mono text-xs leading-relaxed text-slate-200 tabular-nums">
+                    {current.measuredFact}
+                  </p>
+                </div>
+
+                <div className="border-t border-slate-800/80 pt-4">
+                  <div className="text-xs font-medium text-slate-400">핵심 요약</div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+                    {current.keyTakeaway}
+                  </p>
+                </div>
               </div>
             </div>
+
+            {/* Tailored Inline SVG Infographic for Active Tab */}
+            <InsightInfographic id={current.id} />
           </div>
         </div>
       </div>

@@ -7,6 +7,19 @@ import {
 } from '../data/projectData';
 
 export function BenchmarksSection() {
+  // Grouped bar chart Y-scale: 0.80 .. 1.00 mapped to y=178 .. y=28
+  const yMin = 0.8;
+  const yMax = 1.0;
+  const chartTop = 28;
+  const chartBottom = 178;
+  const mapMetricY = (val: number) =>
+    chartBottom - ((Math.max(yMin, Math.min(yMax, val)) - yMin) / (yMax - yMin)) * (chartBottom - chartTop);
+
+  // Diverging horizontal bar chart geometry for the 5 misclassified cases
+  // Range: -0.35 .. +0.48 centered on zeroX
+  const divZeroX = 330;
+  const divScale = 520; // px per 1.0 score unit
+
   return (
     <section id="benchmarks" className="py-16 lg:py-20">
       <div className="mx-auto max-w-[1200px] px-6">
@@ -21,8 +34,165 @@ export function BenchmarksSection() {
           </p>
         </div>
 
+        {/* Grouped Bar SVG Chart: Per-Category Precision / Recall / F1-Score */}
+        <div className="mt-8 rounded-xl border border-slate-800 bg-[#111827] p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-base font-semibold text-slate-100">
+                4개 카테고리별 Precision · Recall · F1-Score 비교 차트
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                Y축 0.80–1.00 확대 구간 · 점선은 전체 Macro-F1 평균(0.9253) 기준선
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-sky-400" aria-hidden="true" />
+                <span>Precision</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-indigo-400" aria-hidden="true" />
+                <span>Recall</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-emerald-400" aria-hidden="true" />
+                <span>F1-Score</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <svg
+              viewBox="0 0 860 222"
+              className="w-full min-w-[640px] h-auto"
+              role="img"
+              aria-label="4개 카테고리별 Precision, Recall, F1-Score 그룹 막대 차트"
+            >
+              {/* Horizontal Gridlines & Y-Axis Ticks */}
+              {[0.8, 0.85, 0.9, 0.95, 1.0].map((tick) => {
+                const y = mapMetricY(tick);
+                return (
+                  <g key={`y-${tick}`}>
+                    <line x1="56" y1={y} x2="836" y2={y} stroke="#1E293B" strokeDasharray="3 3" />
+                    <text
+                      x="48"
+                      y={y + 3.5}
+                      textAnchor="end"
+                      fill="#64748B"
+                      fontSize="10"
+                      fontFamily="IBM Plex Mono, monospace"
+                    >
+                      {tick.toFixed(2)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Axes */}
+              <line x1="56" y1={chartTop} x2="56" y2={chartBottom} stroke="#475569" strokeWidth="1.2" />
+              <line x1="56" y1={chartBottom} x2="836" y2={chartBottom} stroke="#475569" strokeWidth="1.2" />
+
+              {/* Macro-F1 Reference Line (0.9253) */}
+              {(() => {
+                const macroY = mapMetricY(0.9253);
+                return (
+                  <g>
+                    <line
+                      x1="56"
+                      y1={macroY}
+                      x2="836"
+                      y2={macroY}
+                      stroke="#34D399"
+                      strokeWidth="1.2"
+                      strokeDasharray="5 4"
+                      strokeOpacity="0.6"
+                    />
+                    <text
+                      x="834"
+                      y={macroY - 5}
+                      textAnchor="end"
+                      fill="#34D399"
+                      fontSize="9.5"
+                      fontFamily="IBM Plex Mono, monospace"
+                    >
+                      Macro-F1 0.9253
+                    </text>
+                  </g>
+                );
+              })()}
+
+              {/* 4 Category Groups */}
+              {CLASS_METRICS.map((cls, idx) => {
+                const groupCenter = 152 + idx * 192;
+                const barW = 36;
+                const gap = 8;
+                const bars = [
+                  { key: 'P', val: cls.precision, color: '#38BDF8', x: groupCenter - barW * 1.5 - gap },
+                  { key: 'R', val: cls.recall, color: '#818CF8', x: groupCenter - barW * 0.5 },
+                  { key: 'F1', val: cls.f1, color: '#34D399', x: groupCenter + barW * 0.5 + gap },
+                ];
+
+                return (
+                  <g key={cls.name}>
+                    {bars.map((b) => {
+                      const topY = mapMetricY(b.val);
+                      const height = Math.max(2, chartBottom - topY);
+                      return (
+                        <g key={`${cls.name}-${b.key}`}>
+                          <rect
+                            x={b.x}
+                            y={topY}
+                            width={barW}
+                            height={height}
+                            rx="4"
+                            fill={b.color}
+                            fillOpacity="0.88"
+                          />
+                          <text
+                            x={b.x + barW / 2}
+                            y={topY - 6}
+                            textAnchor="middle"
+                            fill="#E2E8F0"
+                            fontSize="9.5"
+                            fontWeight="600"
+                            fontFamily="IBM Plex Mono, monospace"
+                          >
+                            {b.val.toFixed(3)}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <text
+                      x={groupCenter}
+                      y={chartBottom + 18}
+                      textAnchor="middle"
+                      fill="#E2E8F0"
+                      fontSize="11"
+                      fontWeight="600"
+                      fontFamily="IBM Plex Mono, monospace"
+                    >
+                      {cls.name}
+                    </text>
+                    <text
+                      x={groupCenter}
+                      y={chartBottom + 33}
+                      textAnchor="middle"
+                      fill="#64748B"
+                      fontSize="9.5"
+                      fontFamily="IBM Plex Mono, monospace"
+                    >
+                      support: {cls.support}건
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        </div>
+
         {/* Row 1: Confusion Matrix + Per-Class Report */}
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* 4x4 Confusion Matrix Heatmap */}
           <div className="rounded-xl border border-slate-800 bg-[#111827] p-6 lg:col-span-6">
             <div className="flex items-baseline justify-between gap-2">
@@ -149,7 +319,174 @@ export function BenchmarksSection() {
             </span>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
+          {/* Diverging +/- Horizontal Bar SVG Chart */}
+          <div className="mt-4 rounded-lg border border-slate-800 bg-[#090E1A] p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-slate-300">
+                절편 차이(b_ŷ − b_y) vs 단어 가중치 합산(Σ x_t Δw_t) 방향성 비교
+              </span>
+              <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-amber-400" aria-hidden="true" />
+                  <span>절편 차이 (+)</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-emerald-400" aria-hidden="true" />
+                  <span>단어 합산 (− 정답 지지)</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-sky-400" aria-hidden="true" />
+                  <span>단어 합산 (+ 오판 지지)</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rotate-45 bg-rose-400" aria-hidden="true" />
+                  <span>최종 Δ (&gt;0 오분류)</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <svg
+                viewBox="0 0 820 264"
+                className="w-full min-w-[620px] h-auto"
+                role="img"
+                aria-label="오분류 5건의 절편 차이와 단어 가중치 합산 기여도를 양수와 음수 방향 수평 막대로 나타낸 차트"
+              >
+                {/* Vertical Gridlines (-0.30 to +0.50) */}
+                {[-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.5].map((tick) => {
+                  const x = divZeroX + tick * divScale;
+                  const isZero = tick === 0;
+                  return (
+                    <g key={`div-x-${tick}`}>
+                      <line
+                        x1={x}
+                        y1="20"
+                        x2={x}
+                        y2="232"
+                        stroke={isZero ? '#64748B' : '#1E293B'}
+                        strokeWidth={isZero ? 1.5 : 1}
+                        strokeDasharray={isZero ? undefined : '3 3'}
+                      />
+                      <text
+                        x={x}
+                        y="248"
+                        textAnchor="middle"
+                        fill={isZero ? '#E2E8F0' : '#64748B'}
+                        fontSize="9.5"
+                        fontWeight={isZero ? '600' : '400'}
+                        fontFamily="IBM Plex Mono, monospace"
+                      >
+                        {tick > 0 ? `+${tick.toFixed(1)}` : tick.toFixed(1)}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                <text x="195" y="13" textAnchor="middle" fill="#6EE7B7" fontSize="9.5" fontFamily="Noto Sans KR, sans-serif">
+                  ← 실제 정답 클래스 지지 (−)
+                </text>
+                <text x="515" y="13" textAnchor="middle" fill="#FDA4AF" fontSize="9.5" fontFamily="Noto Sans KR, sans-serif">
+                  예측 오분류 클래스 지지 (+) →
+                </text>
+
+                {MISCLASSIFIED_CASES.map((item, idx) => {
+                  const rowY = 30 + idx * 40;
+                  const wordSum = item.margin - item.interceptDiff;
+                  const interceptW = Math.abs(item.interceptDiff) * divScale;
+                  const wordW = Math.abs(wordSum) * divScale;
+                  const wordX = wordSum >= 0 ? divZeroX : divZeroX - wordW;
+                  const deltaX = divZeroX + item.margin * divScale;
+
+                  return (
+                    <g key={`div-row-${item.testId}`}>
+                      {/* Row label */}
+                      <text
+                        x="10"
+                        y={rowY + 13}
+                        fill="#38BDF8"
+                        fontSize="11"
+                        fontWeight="700"
+                        fontFamily="IBM Plex Mono, monospace"
+                      >
+                        ID #{item.testId}
+                      </text>
+                      <text
+                        x="10"
+                        y={rowY + 26}
+                        fill="#94A3B8"
+                        fontSize="9"
+                        fontFamily="IBM Plex Mono, monospace"
+                      >
+                        {item.actual.split('.').pop()} → {item.predicted.split('.').pop()}
+                      </text>
+
+                      {/* Bar 1 (Top): Intercept Difference (+) */}
+                      <rect
+                        x={divZeroX}
+                        y={rowY + 1}
+                        width={interceptW}
+                        height="12"
+                        rx="2.5"
+                        fill="#F59E0B"
+                        fillOpacity="0.9"
+                      />
+                      <text
+                        x={divZeroX + interceptW + 5}
+                        y={rowY + 10.5}
+                        fill="#FDE68A"
+                        fontSize="9"
+                        fontFamily="IBM Plex Mono, monospace"
+                      >
+                        절편 +{item.interceptDiff.toFixed(4)}
+                      </text>
+
+                      {/* Bar 2 (Bottom): Net Word Weight Contribution (+/-) */}
+                      <rect
+                        x={wordX}
+                        y={rowY + 16}
+                        width={wordW}
+                        height="12"
+                        rx="2.5"
+                        fill={wordSum >= 0 ? '#38BDF8' : '#10B981'}
+                        fillOpacity="0.88"
+                      />
+                      <text
+                        x={wordSum >= 0 ? wordX + wordW + 5 : wordX - 5}
+                        y={rowY + 25.5}
+                        textAnchor={wordSum >= 0 ? 'start' : 'end'}
+                        fill={wordSum >= 0 ? '#7DD3FC' : '#6EE7B7'}
+                        fontSize="9"
+                        fontFamily="IBM Plex Mono, monospace"
+                      >
+                        단어 {wordSum >= 0 ? `+${wordSum.toFixed(4)}` : wordSum.toFixed(4)}
+                      </text>
+
+                      {/* Final Net Margin Δ Diamond Marker */}
+                      <polygon
+                        points={`${deltaX},${rowY + 8} ${deltaX + 5},${rowY + 14} ${deltaX},${rowY + 20} ${deltaX - 5},${rowY + 14}`}
+                        fill="#FB7185"
+                        stroke="#090E1A"
+                        strokeWidth="1"
+                      />
+                      <text
+                        x="812"
+                        y={rowY + 18}
+                        textAnchor="end"
+                        fill="#FDA4AF"
+                        fontSize="10"
+                        fontWeight="700"
+                        fontFamily="IBM Plex Mono, monospace"
+                      >
+                        Δ = +{item.margin.toFixed(4)}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+
+          <div className="mt-5 overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
